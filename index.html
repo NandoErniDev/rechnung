@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rechnung – Schweizer Rechnungsgenerator</title>
+<meta name="description" content="Rechnungen für die Schweiz in Sekunden erstellen: MWST, CHF, 5-Rappen-Rundung, PDF-Export. Alles bleibt im Browser.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23d8232a'/><path d='M30 24h26c12 0 20 7 20 18s-8 18-20 18H42v16H30V24zm12 10v16h13c6 0 9-3 9-8s-3-8-9-8H42z' fill='white'/></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">R</span>
+    <div>
+      <strong>Rechnung</strong>
+      <span class="sub">Schweizer Rechnungen, direkt im Browser</span>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" id="btnSample" type="button">Beispiel laden</button>
+    <button class="btn ghost" id="btnReset" type="button">Leeren</button>
+    <button class="btn ghost" id="btnPrint" type="button">Drucken</button>
+    <button class="btn primary" id="btnPdf" type="button">PDF herunterladen</button>
+  </div>
+</header>
+
+<main class="app">
+
+  <section class="panel" aria-label="Rechnungsdaten">
+
+    <div class="card">
+      <h2>Rechnungssteller</h2>
+      <div class="grid">
+        <label class="span2">Firma / Name<input id="iCompany" autocomplete="organization" placeholder="Muster GmbH"></label>
+        <label>Strasse<input id="iStreet" autocomplete="street-address" placeholder="Bahnhofstrasse 1"></label>
+        <label>PLZ<input id="iZip" inputmode="numeric" placeholder="8001"></label>
+        <label>Ort<input id="iCity" autocomplete="address-level2" placeholder="Zürich"></label>
+        <label>E-Mail<input id="iEmail" type="email" autocomplete="email" placeholder="hallo@muster.ch"></label>
+        <label>Telefon<input id="iPhone" type="tel" placeholder="+41 44 000 00 00"></label>
+        <label>Website<input id="iWeb" placeholder="muster.ch"></label>
+        <label>MWST-Nr.<input id="iVat" placeholder="CHE-123.456.789 MWST"></label>
+        <label>IBAN<input id="iIban" placeholder="CH93 0076 2011 6238 5295 7"></label>
+        <label>Bank<input id="iBank" placeholder="Zürcher Kantonalbank"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rechnung an</h2>
+      <div class="grid">
+        <label class="span2">Firma / Name<input id="cCompany" placeholder="Kundin AG"></label>
+        <label>Strasse<input id="cStreet" placeholder="Seefeldstrasse 2"></label>
+        <label>PLZ<input id="cZip" placeholder="8008"></label>
+        <label>Ort<input id="cCity" placeholder="Zürich"></label>
+        <label>Land<input id="cCountry" placeholder="Schweiz"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Details</h2>
+      <div class="grid">
+        <label>Rechnungsnummer<input id="mNumber" placeholder="RE-2026-001"></label>
+        <label>Rechnungsdatum<input id="mDate" type="date"></label>
+        <label>Fällig am<input id="mDue" type="date"></label>
+        <label>Referenz / Kunden-Nr.<input id="mRef" placeholder="Projekt Nordwind"></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead">
+        <h2>Positionen</h2>
+        <button class="btn small" id="btnAddItem" type="button">+ Position</button>
+      </div>
+      <div class="items" id="items"></div>
+    </div>
+
+    <div class="card">
+      <h2>Steuern &amp; Zahlung</h2>
+      <div class="grid">
+        <label>MWST-Satz in %<input id="mVat" type="number" step="0.1" min="0" value="8.1"></label>
+        <label class="check"><input type="checkbox" id="mRound" checked> Total auf 5 Rappen runden</label>
+        <label class="span2">Zahlungsbedingungen<textarea id="mTerms" rows="2">Zahlbar innert 30 Tagen ohne Abzug.</textarea></label>
+        <label class="span2">Fussnote (optional)<textarea id="mNote" rows="2" placeholder="Vielen Dank für die Zusammenarbeit."></textarea></label>
+      </div>
+    </div>
+
+    <p class="privacy">Kein Konto, kein Server, keine Analytics. Deine Daten bleiben in diesem Browser (localStorage) und werden nirgends hochgeladen.</p>
+  </section>
+
+  <section class="previewwrap" aria-label="Vorschau">
+    <div class="sheet" id="sheet">
+      <div class="s-head">
+        <div class="s-issuer">
+          <div class="s-company" id="pCompany">Muster GmbH</div>
+          <div class="s-small" id="pIssuerAddr"></div>
+          <div class="s-small" id="pIssuerContact"></div>
+          <div class="s-small" id="pIssuerVat"></div>
+        </div>
+        <div class="s-meta">
+          <div class="s-title">RECHNUNG</div>
+          <table class="s-metatable">
+            <tr><td>Nummer</td><td id="pNumber">–</td></tr>
+            <tr><td>Datum</td><td id="pDate">–</td></tr>
+            <tr><td>Fällig</td><td id="pDue">–</td></tr>
+            <tr id="pRefRow" hidden><td>Referenz</td><td id="pRef"></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="s-client">
+        <div class="s-label">Rechnung an</div>
+        <div id="pClientName" class="strong">–</div>
+        <div id="pClientAddr" class="s-small"></div>
+        <div id="pClientCountry" class="s-small"></div>
+      </div>
+
+      <table class="s-items">
+        <thead>
+          <tr>
+            <th class="c-desc">Beschreibung</th>
+            <th class="num">Menge</th>
+            <th class="c-unit">Einheit</th>
+            <th class="num">Einzelpreis</th>
+            <th class="num">Betrag</th>
+          </tr>
+        </thead>
+        <tbody id="pItems"></tbody>
+      </table>
+
+      <div class="s-totals">
+        <div class="row"><span>Zwischensumme</span><span id="pSub">CHF 0.00</span></div>
+        <div class="row" id="pVatRow"><span id="pVatLabel">MWST 8.1 %</span><span id="pVat">CHF 0.00</span></div>
+        <div class="row total"><span>Total</span><span id="pTotal">CHF 0.00</span></div>
+      </div>
+
+      <div class="s-pay">
+        <div id="pTerms"></div>
+        <div id="pBank" class="s-small"></div>
+      </div>
+
+      <div class="s-foot" id="pFoot"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
